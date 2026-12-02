@@ -185,12 +185,17 @@ void message_remove_events_with_object(Lego_Object* obj)
     unsigned int loop;
     unsigned int count = messageGlobs.eventCount[messageGlobs.eventAB];
 
-    for (loop = 0; loop < count; loop++) {
+    /* PORT-ONLY: [divergence:message-remove-swapped] the slot is checked
+     * again after the last event is swapped into it; the original moved
+     * on, and left that event, with its dead object, to be dispatched. */
+    for (loop = 0; loop < count;) {
         if (messageGlobs.eventList[messageGlobs.eventAB][loop].argument1 == obj) {
             count--;
             messageGlobs.eventList[messageGlobs.eventAB][loop] =
                 messageGlobs.eventList[messageGlobs.eventAB][count];
             messageGlobs.eventCount[messageGlobs.eventAB] = count;
+        } else {
+            loop++;
         }
     }
 }
