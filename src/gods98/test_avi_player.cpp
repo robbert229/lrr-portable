@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 /* avi_player.cpp — open a synthetic video stream, expose its length in
- * frames, flip the decoded frame's rows when blitting, and seek. Use
+ * frames, flip the decoded frame's rows when blitting, and seek, also
+ * before the first update and on a movie that failed to open. Use
  * miniwin's offscreen surfaces. */
 #include <miniwin/ddraw.h>
 
@@ -115,11 +116,27 @@ int main()
     }
     avi_remove(clip);
 
+    // A seek straight after the load has a finite playback origin (#1015):
+    // the next update plays on from the frame sought.
+    clip = avi_load(filename);
+    if (CHECK(avi_is_ok(clip), "reopen synthetic AVI")) {
+        avi_set_time(clip, 24);
+        CHECK_EQ(avi_update(clip), 1);
+        CHECK_EQ(stream.lastFrame, 24u);
+        CHECK(avi_get_time(clip) >= 24ul && avi_get_time(clip) < 48ul,
+              "playback continues from the frame sought");
+    }
+    avi_remove(clip);
+
     char invalid[] = "invalid.avi";
     AviMovie* rejected = avi_load(invalid);
     CHECK_EQ(avi_is_ok(rejected), 0);
     CHECK_EQ(avi_get_length(rejected), 0ul);
     CHECK_EQ(avi_update(rejected), 0);
+    // The credits loop rewinds a movie that failed to open every frame.
+    CHECK_EQ(avi_get_time(rejected), 0ul);
+    avi_set_time(rejected, 0);
+    CHECK_EQ(avi_get_time(rejected), 0ul);
     avi_remove(rejected);
     draw4->Release();
     return lrr_test_result();

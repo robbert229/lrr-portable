@@ -324,6 +324,10 @@ long AviSurface::CountMaskBits(unsigned long mask)
 // FUNCTION: LEGORR 0x0047e800
 AviMovie::AviMovie(char* fName) : m_init(false), m_ok(false), m_surf(NULL)
 {
+    /* PORT-ONLY: the original leaves the frame and rate unset until a
+     * successful open and first Update; GetTime and SetTime read them. */
+    m_currFrame = 0;
+    m_frameRate = 0.0f;
     fName = file_verify_filename(fName);
     m_getFrame = NULL;
     m_aviStream = NULL;
@@ -348,6 +352,7 @@ AviMovie::AviMovie(char* fName) : m_init(false), m_ok(false), m_surf(NULL)
                 m_info.dwLength = video_get_frame_count(m_aviStream);
                 m_info.rcFrame.right = (LONG)width;
                 m_info.rcFrame.bottom = (LONG)height;
+                m_frameRate = (float)rate / (float)scale; // PORT-ONLY: as Update sets it.
                 {
                     m_startTime = (DWORD)SDL_GetTicks() * 0.001f; // [library:time]
                     m_ok = true;
@@ -451,7 +456,7 @@ unsigned long AviMovie::GetLength()
 // FUNCTION: LEGORR 0x0047ebf0
 void AviMovie::SetTime(unsigned long time)
 {
-    if (!s_aviDisabled) {
+    if (!s_aviDisabled && m_ok) { // PORT-ONLY: a movie that failed to open has no rate.
         m_currFrame = time;
         m_currTime = (DWORD)SDL_GetTicks() * 0.001f; // [library:time]
         m_startTime = m_currTime - (float)m_currFrame / m_frameRate;
