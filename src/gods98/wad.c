@@ -364,6 +364,11 @@ int wad_file_open_in_wad(const char* fName, int wadNo)
         void* dest = NULL;
         wad_expand_payload(data, &dest);
         free(data);
+        /* PORT-ONLY: [divergence:wad-unpack-failure] an entry that does
+         * not unpack is not opened; the original gave a handle with no
+         * data. */
+        if (dest == NULL)
+            return WAD_ERROR;
         data = dest;
     }
     wadFiles[handle].data = data;

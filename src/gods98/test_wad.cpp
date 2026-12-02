@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-/* wad.c — WWAD entry names, archive precedence, RNC expansion, and
- * concurrent entry handles on two small synthetic archives. */
+/* wad.c — WWAD entry names, archive precedence, RNC expansion, a packed
+ * entry that does not unpack, and concurrent entry handles on small
+ * synthetic archives. */
 #include <cstdint>
 #include <fstream>
 #include <string_view>
@@ -80,5 +81,18 @@ int main()
     CHECK_EQ(reopened, original);
     if (reopened >= 0) wad_file_close(reopened);
     if (preferred >= 0 && preferred != reopened) wad_file_close(preferred);
+
+    // A packed entry that does not unpack (an unknown RNC method) is not
+    // opened, rather than given a handle with no data (#1017).
+    const char unknown[] = {'R', 'N', 'C', 9, 0, 0, 0, 3, 0, 0, 0, 3,
+                            0, 0, 0, 0, 0, 0, 'b', 'a', 'd'};
+    if (CHECK(write_wad("bad.wad", "Bad.bin", {unknown, sizeof(unknown)}, 3, 2),
+              "write an archive with an unknown RNC method")) {
+        const int bad = wad_load("bad.wad");
+        if (CHECK(bad > patch, "third archive mounted")) {
+            CHECK_EQ(wad_file_open("Bad.bin", bad), -1);
+            CHECK_EQ(wad_file_open("Bad.bin", -1), -1);
+        }
+    }
     return lrr_test_result();
 }
