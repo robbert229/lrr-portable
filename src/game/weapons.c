@@ -309,7 +309,13 @@ int weapons_initialise(struct BlockRec* config, const char* gameName)
                             else {
                                 weaponGlobs.weaponStatsList[i].ammo = 0;
                                 if (!lego_entity_type_pair_lookup(prop->key, (int*)&objType,
-                                                                  &objIndex, NULL)) continue;
+                                                                  &objIndex, NULL)) {
+                                    /* PORT-ONLY: [divergence:weapons-unknown-key]
+                                     * the original continued without
+                                     * advancing, and looped forever. */
+                                    prop = block_next_equal_key(prop);
+                                    continue;
+                                }
                                 levels = building_upgrade_admission_check(objType, objIndex);
                                 sound_variant_split(prop->value, parts, ":");
                                 for (objLevel = 0; objLevel < levels; objLevel++) {

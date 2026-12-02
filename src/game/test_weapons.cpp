@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 /* test_weapons — named weapon configuration, default and level-specific
- * damage, vertical hit bounds and per-slot timers on a vehicle model. */
+ * damage, an unknown object key skipped, vertical hit bounds and per-slot
+ * timers on a vehicle model. */
 #include "game/legoobject_record.h"
 #include "game/vehicle_model_record.h"
 #include "game/weapons.h"
@@ -48,6 +49,9 @@ int main(void)
         { "RechargeTime", "2.5", 3 },
         { "DischargeRate", "0.5", 3 },
         { "TestVehicle", "2:4", 3 },
+        // An object name the game does not know is skipped (#1010).
+        { "UnknownVehicle", "2:4", 3 },
+        { "WeaponRange", "90", 3 },
         { "End", "", 0 },
     };
     constexpr size_t count = sizeof(entries) / sizeof(entries[0]);
@@ -66,7 +70,7 @@ int main(void)
     CHECK_EQ(object_type_name_index_find("missing"), 2u);
     CHECK_EQ(weapon_type_recharge_time_get_target(0), 2.5f);
     CHECK_EQ(weapon_type_discharge_rate_get_target(0), 0.5f);
-    CHECK_EQ(weapon_type_range_get_target(0), 150.0f);
+    CHECK_EQ(weapon_type_range_get_target(0), 90.0f);
     CHECK_EQ(weapon_type_wall_destroy_time_get_target(0, 1), 5.0f);
 
     Lego_Object target = {};
