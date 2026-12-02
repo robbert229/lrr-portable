@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 /* test_message_unit — script names, queued move payloads, cancellation
- * before dispatch and deferring a move posted during dispatch. */
+ * before dispatch (of every event of the object) and deferring a move
+ * posted during dispatch. */
 #include "game/legoobject_record.h"
 #include "game/message_unit_link_names.h"
 #include "game/message_unit.h"
@@ -59,6 +60,14 @@ int main(void)
         CHECK_EQ(moves[1].y, 0);
         CHECK_EQ(moves[1].param, 8);
     }
+    message_update();
+    CHECK_EQ(moves.size(), 2u);
+
+    // Every event of a removed object is cancelled, including one swapped
+    // into the slot just cleared (#1021).
+    message_post_event(MESSAGE_GOTO, &cancelled, 9, block);
+    message_post_event(MESSAGE_GOTO, &cancelled, 10, block);
+    message_remove_events_with_object(&cancelled);
     message_update();
     CHECK_EQ(moves.size(), 2u);
     return lrr_test_result();
