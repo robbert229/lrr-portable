@@ -303,6 +303,13 @@ int erode_find_adjacent_block(ErodePoint2I* blockPos, ErodePoint2I* adjPos)
     for (i = 0; i < 4; i++) {
         adjPos->x = blockPos->x + DIRECTIONS[i].x;
         adjPos->y = blockPos->y + DIRECTIONS[i].y;
+        /* PORT-ONLY: [divergence:erode-edge-neighbour] skip a neighbour
+         * past the grid's edge; the original read outside the grid, or
+         * the next row, for a lava source on the edge. */
+        if (adjPos->x < 0 || adjPos->y < 0 ||
+            (unsigned int)adjPos->x >= level->width ||
+            (unsigned int)adjPos->y >= level->height)
+            continue;
         block = &EROSION_BLOCK(level, adjPos->x, adjPos->y);
         if (!(block->flags1 & EROSION_BLOCK1_ERODEACTIVE) &&
             (block->flags1 & EROSION_BLOCK1_FLOOR) && block->f_06) {

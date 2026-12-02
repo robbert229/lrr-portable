@@ -44,6 +44,31 @@ int main(void)
     CHECK_EQ(erode_find_adjacent_block(&center, &adjacent), 1);
     CHECK_EQ(adjacent.x, 1);
     CHECK_EQ(adjacent.y, 0);
+
+    // A lava source on the grid's edge (#1009): the neighbours past the
+    // edge are skipped, not read from the row before the grid or, past the
+    // last column, from the start of the next row. Eligible floor blocks
+    // sit in both places so that reading them would be seen.
+    Lego_Block guarded[3 + 9] = {};
+    Lego_Block* edge = guarded + 3; // guarded[0..2] is row -1.
+    for (Lego_Block& block : guarded) {
+        block.flags1 = 0x8u; // Floor.
+        block.f_06 = 1;
+    }
+    level.blocks = edge;
+    ErodePoint2I corner = { 0, 0 };
+    edge[0].f_02 = 6; // Lava at (0, 0), its in-grid neighbours ineligible.
+    edge[1].flags1 = 0;
+    edge[3].flags1 = 0;
+    CHECK_EQ(erode_find_adjacent_block(&corner, &adjacent), 0);
+    ErodePoint2I eastEdge = { 2, 0 };
+    edge[0].f_02 = 0;
+    edge[2].f_02 = 6; // Lava at (2, 0); (3, 0) would be (0, 1).
+    edge[1].flags1 = 0;
+    edge[5].flags1 = 0;
+    edge[3].flags1 = 0x8u;
+    CHECK_EQ(erode_find_adjacent_block(&eastEdge, &adjacent), 0);
+    level.blocks = blocks;
     legoGlobs.currLevel = nullptr;
     return lrr_test_result("erode");
 }
