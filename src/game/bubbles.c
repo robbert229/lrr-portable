@@ -260,6 +260,7 @@ void bubble_load_bubbles(BlockRec* config)
         }
         if (use) {
             bubbleType = bubble_get_bubble_type(name);
+            if (bubbleType < 0) continue; /* PORT-ONLY: [divergence:bubbles-unknown-key] */
             if ((bubbleGlobs.bubbleImage[bubbleType] = image_load_bmp_scaled(arrayItem->value, 0, 0)) != NULL) {
                 image_surface_blit_transformed((struct TextureSurface*)bubbleGlobs.bubbleImage[bubbleType],
                                                0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -272,12 +273,13 @@ void bubble_load_bubbles(BlockRec* config)
 int bubble_get_bubble_type(const char* name)
 {
     int i;
-    int result;
 
     for (i = 0; i < Bubble_Type_Count; i++) {
-        if ((result = stricmp(bubbleGlobs.bubbleName[i], name)) == 0) return i;
+        if (stricmp(bubbleGlobs.bubbleName[i], name) == 0) return i;
     }
-    return result;
+    /* PORT-ONLY: [divergence:bubbles-unknown-key] the original returned
+     * the last comparison, which the loader used as an image index. */
+    return -1;
 }
 
 // FUNCTION: LEGORR 0x00407340
