@@ -56,6 +56,19 @@ int main()
     CHECK_EQ(cells[12].flags1 & 0x8001800, 0x8001800u);
     CHECK_EQ(fallin_try_generate_land_slide(&pos, 1), 0);
     CHECK_EQ(effects, 1u);
+
+    // A floor block walled in on all four sides (mask 15) has no landslide
+    // direction, so it has no landslide (#1014).
+    FallinPoint2I enclosed = {1, 1};
+    cells[6].flags1 = 8;
+    for (int wall : {1, 5, 11}) { // (2, 1) is already a wall.
+        cells[wall].flags1 = 0x10;
+        cells[wall].f_02 = 2;
+    }
+    CHECK_EQ(fallin_try_generate_land_slide(&enclosed, 1), 0);
+    CHECK_EQ(effects, 1u);
+    CHECK_EQ(sounds, 1u);
+    CHECK_EQ(cells[6].f_24, 0u);
     legoGlobs.currLevel = nullptr;
     return lrr_test_result();
 }

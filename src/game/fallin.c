@@ -98,7 +98,10 @@ int fallin_try_generate_land_slide(FallinPoint2I* blockPos, int allowCaveIn)
                     openCount++;
             }
         }
-        if (valid && fallinDirection && openCount) {
+        /* PORT-ONLY: [divergence:fallin-enclosed-block] a floor block
+         * walled in on all four sides (mask 15) has no landslide
+         * direction; the original went on with an unset one. */
+        if (valid && fallinDirection && fallinDirection != 15 && openCount) {
             fallin_generate_land_slide(blockPos, fallinDirection, allowCaveIn);
             return 1;
         }
@@ -140,7 +143,7 @@ void fallin_generate_land_slide(FallinPoint2I* blockPos,
     while (!terrain_cell_state_update_current(&blockPos->x))
         ;
     /* A mask with no case (0, 15) leaves direction and type unset, as in
-     * the original; Fallin_TryGenerateLandSlide never passes one. */
+     * the original; Fallin_TryGenerateLandSlide no longer passes one. */
     terrain_cell_work_flag_clear_current(&blockPos->x, 0x2f);
 
     switch (fallinDirection) {
