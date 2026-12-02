@@ -280,12 +280,22 @@ int info_message_enumerate(unsigned int index, InfoEnumCallback callback, void* 
 void info_message_add_instance(unsigned int index, InfoMessageInstance* instance)
 {
     InfoMessageInstance* last;
+    InfoMessageInstance* evicted;
     int count;
 
     if ((last = infoGlobs.infoMessageTable[index].instanceList)) {
         count = 1;
         while (last->next) {
-            if (++count == 9) info_message_remove_instance(index, 0);
+            if (++count == 9) {
+                /* PORT-ONLY: [divergence:info-evicted-instance] release
+                 * the evicted instance and its text; the original dropped
+                 * the pointer. */
+                evicted = info_message_remove_instance(index, 0);
+                if (evicted) {
+                    free(evicted->text);
+                    free(evicted);
+                }
+            }
             last = last->next;
         }
         last->next = instance;
